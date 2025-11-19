@@ -25,6 +25,10 @@ export interface SessionFormData {
   duration: string;
   description: string;
   materials: SessionMaterial[];
+  // Zoom integration
+  zoomLink?: string;           // Zoom meeting URL
+  zoomMeetingId?: string;       // Zoom meeting ID (optional, extracted from link)
+  zoomPassword?: string;       // Meeting password (if required)
 }
 
 interface SessionFormProps {
@@ -49,7 +53,10 @@ export const SessionForm: React.FC<SessionFormProps> = ({
     endTime: initialData?.endTime || '',
     duration: initialData?.duration || '90 min',
     description: initialData?.description || '',
-    materials: initialData?.materials || []
+    materials: initialData?.materials || [],
+    zoomLink: initialData?.zoomLink || '',
+    zoomMeetingId: initialData?.zoomMeetingId || '',
+    zoomPassword: initialData?.zoomPassword || ''
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -370,6 +377,58 @@ export const SessionForm: React.FC<SessionFormProps> = ({
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Zoom Integration */}
+      <Card>
+        <CardHeader>
+          <h2 className="text-xl font-semibold text-gray-900">Zoom Meeting (Optional)</h2>
+          <p className="text-sm text-gray-500 mt-1">
+            Add your Zoom meeting link so students can join the video call
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Zoom Meeting Link
+            </label>
+            <Input
+              type="url"
+              value={formData.zoomLink || ''}
+              onChange={(e) => {
+                const link = e.target.value;
+                setFormData({ 
+                  ...formData, 
+                  zoomLink: link,
+                  // Auto-extract meeting ID from Zoom URL
+                  zoomMeetingId: link.match(/\/j\/(\d+)/)?.[1] || ''
+                });
+              }}
+              placeholder="https://zoom.us/j/123456789 or https://us02web.zoom.us/j/123456789"
+              error={errors.zoomLink}
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Paste your Zoom meeting URL here. Students will see this link when they join the session.
+            </p>
+          </div>
+
+          {formData.zoomLink && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Meeting Password (if required)
+              </label>
+              <Input
+                type="text"
+                value={formData.zoomPassword || ''}
+                onChange={(e) => setFormData({ ...formData, zoomPassword: e.target.value })}
+                placeholder="Enter meeting password (optional)"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                If your Zoom meeting requires a password, enter it here.
+              </p>
             </div>
           )}
         </CardContent>

@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { MessageSquareIcon, UsersIcon, MicIcon, VideoIcon, ShareIcon, MessageCircleIcon, HandIcon, BarChart2Icon, AlertTriangleIcon, ZapIcon, ThumbsUpIcon, SmileIcon, BrainIcon, Settings2Icon, TargetIcon, ChevronRightIcon } from 'lucide-react';
+import { MessageSquareIcon, UsersIcon, MicIcon, VideoIcon, ShareIcon, MessageCircleIcon, HandIcon, BarChart2Icon, AlertTriangleIcon, ZapIcon, ThumbsUpIcon, SmileIcon, BrainIcon, Settings2Icon, TargetIcon, ChevronRightIcon, Bell, Volume2, VolumeX } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { QuestionBank, Question } from '../../components/questions/QuestionBank';
 import { TargetedQuiz } from '../../components/quiz/TargetedQuiz';
 import { QuizPerformance } from '../../components/quiz/QuizPerformance';
-import { quizService, QuizPerformance as QuizPerformanceType } from '../../services/quizService';
+import { quizService, QuizPerformance as QuizPerformanceType, StudentResponse } from '../../services/quizService';
 import { clusteringService, StudentCluster } from '../../services/clusteringService';
+import { sessionService, Session } from '../../services/sessionService';
 import { toast } from 'sonner';
+import { VideoIcon as ZoomIcon } from 'lucide-react';
 
 export const LiveSession = () => {
   const { sessionId } = useParams();
@@ -41,22 +43,62 @@ export const LiveSession = () => {
   const [timeTaken, setTimeTaken] = useState(0);
   const [clusters, setClusters] = useState<StudentCluster[]>([]);
   const questionStartTime = React.useRef<number>(0);
+  const [missedQuestions, setMissedQuestions] = useState<Question[]>([]);
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Determine if user is instructor (must be before useEffect hooks that use it)
   const isInstructor = user?.role === 'instructor' || user?.role === 'admin';
 
-  // Mock session data
-  const session = {
+  // Get session data
+  const [session, setSession] = useState<Session | null>(null);
+  
+  useEffect(() => {
+    if (sessionId) {
+      const sessionData = sessionService.getSessionById(sessionId);
+      if (sessionData) {
+        setSession(sessionData);
+      } else {
+        // Fallback to mock data if session not found
+        setSession({
+          id: sessionId,
+          title: 'Machine Learning: Neural Networks',
+          course: 'Machine Learning Fundamentals',
+          courseCode: 'ML101',
+          instructor: 'Dr. Jane Smith',
+          date: '2023-10-15',
+          time: '14:00-15:30',
+          startTime: '14:00',
+          endTime: '15:30',
+          duration: '90 min',
+          description: '',
+          status: 'live',
+          participants: 32,
+          type: 'live',
+          recording: false
+        } as Session);
+      }
+    }
+  }, [sessionId]);
+  
+  // Use session data or fallback
+  const currentSession = session || {
     id: sessionId,
     title: 'Machine Learning: Neural Networks',
     course: 'Machine Learning Fundamentals',
+    courseCode: 'ML101',
     instructor: 'Dr. Jane Smith',
     date: '2023-10-15',
     time: '14:00-15:30',
+    startTime: '14:00',
+    endTime: '15:30',
+    duration: '90 min',
+    description: '',
     status: 'live',
     participants: 32,
+    type: 'live',
     recording: false
-  };
+  } as Session;
 
   // Mock questions for the session
   const sessionQuestions: Question[] = [
@@ -215,6 +257,25 @@ export const LiveSession = () => {
     setShowReactions(false);
   };
 
+  // Register student to session when they join (for students only)
+  useEffect(() => {
+    if (sessionId && user && user.role === 'student') {
+      console.log('Student joining session:', sessionId, 'Student ID:', user.id);
+      // Register student to session
+      sessionService.joinSession(sessionId, user.id)
+        .then(result => {
+          console.log('Join session result:', result);
+          if (result.success) {
+            toast.success('Joined session successfully!');
+          }
+        })
+        .catch(error => {
+          console.error('Error joining session:', error);
+          // Continue anyway - student can still participate
+        });
+    }
+  }, [sessionId, user]);
+
   // Initialize clusters
   useEffect(() => {
     console.log('LiveSession mounted, sessionId:', sessionId);
@@ -239,6 +300,169 @@ export const LiveSession = () => {
       setClusters(defaultClusters);
     }
   }, [sessionId]);
+
+  // Play notification sound
+  const playNotificationSound = () => {
+    if (soundEnabled) {
+      try {
+        // Create a simple beep sound using Web Audio API
+        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 800; // Higher pitch
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+      } catch (error) {
+        console.error('Error playing sound:', error);
+      }
+    }
+  };
+
+  // Show browser notification (even when tab is inactive)
+  const showBrowserNotification = (question: Question) => {
+    if (notificationPermission === 'granted' && 'Notification' in window) {
+      try {
+        const notification = new Notification('New Question! 🎯', {
+          body: question.question.substring(0, 100) + (question.question.length > 100 ? '...' : ''),
+          icon: '/favicon.ico',
+          badge: '/favicon.ico',
+          tag: `question-${question.id}`,
+          requireInteraction: false,
+        });
+        
+        notification.onclick = () => {
+          window.focus();
+          notification.close();
+        };
+        
+        // Auto-close after 5 seconds
+        setTimeout(() => {
+          notification.close();
+        }, 5000);
+      } catch (error) {
+        console.error('Error showing browser notification:', error);
+      }
+    }
+  };
+
+  // Update page title when question arrives (for tab visibility)
+  useEffect(() => {
+    if (activeQuestion && !isInstructor) {
+      const originalTitle = document.title;
+      document.title = '🎯 New Question! - ' + originalTitle;
+      
+      // Blink effect
+      let blinkCount = 0;
+      const blinkInterval = setInterval(() => {
+        if (blinkCount % 2 === 0) {
+          document.title = '🎯 New Question! - ' + originalTitle;
+        } else {
+          document.title = originalTitle;
+        }
+        blinkCount++;
+        if (blinkCount >= 6) {
+          clearInterval(blinkInterval);
+          document.title = originalTitle;
+        }
+      }, 500);
+      
+      return () => {
+        clearInterval(blinkInterval);
+        document.title = originalTitle;
+      };
+    }
+  }, [activeQuestion, isInstructor]);
+
+  // Poll for active questions (students only) - Real-time question delivery
+  useEffect(() => {
+    if (!isInstructor && sessionId && user?.role === 'student') {
+      console.log('Starting question polling for student:', user.id);
+      let lastQuestionId: string | null = null;
+      let lastTriggeredAt: string | null = null;
+      
+      const pollInterval = setInterval(async () => {
+        try {
+          const activeQuestionData = await quizService.getActiveQuestion(sessionId);
+          
+          if (activeQuestionData.questionId && activeQuestionData.questionId !== lastQuestionId) {
+            console.log('New active question detected:', activeQuestionData.questionId);
+            
+            // Find the question in session questions
+            const question = sessionQuestions.find(q => q.id === activeQuestionData.questionId);
+            
+            if (question) {
+              // Check if question was triggered while tab was inactive
+              const isTabInactive = document.hidden;
+              const questionAge = activeQuestionData.triggeredAt 
+                ? (Date.now() - new Date(activeQuestionData.triggeredAt).getTime()) / 1000 
+                : 0;
+              
+              // If question is older than 5 seconds, it might have been missed
+              if (questionAge > 5 && isTabInactive) {
+                console.log('Question might have been missed (tab was inactive)');
+                // Add to missed questions if not already there
+                setMissedQuestions(prev => {
+                  if (!prev.find(q => q.id === question.id)) {
+                    return [...prev, question];
+                  }
+                  return prev;
+                });
+              }
+              
+              console.log('Displaying question to student:', question.id);
+              setActiveQuestion(question);
+              setAnswerSubmitted(false);
+              setShowPerformance(false);
+              setQuizPerformance(null);
+              questionStartTime.current = Date.now();
+              lastQuestionId = question.id;
+              lastTriggeredAt = activeQuestionData.triggeredAt;
+              
+              // Multiple notification methods
+              toast.success('New question! 🎯', {
+                description: question.question.substring(0, 50) + '...',
+                duration: 5000,
+              });
+              
+              // Play sound notification
+              playNotificationSound();
+              
+              // Show browser notification (works even when tab is inactive)
+              showBrowserNotification(question);
+              
+            } else {
+              console.warn('Question not found in session questions:', activeQuestionData.questionId);
+            }
+          } else if (!activeQuestionData.questionId && lastQuestionId) {
+            // Question was cleared
+            console.log('Active question cleared');
+            lastQuestionId = null;
+            lastTriggeredAt = null;
+            if (activeQuestion && activeQuestion.id === lastQuestionId) {
+              setActiveQuestion(null);
+            }
+          }
+        } catch (error) {
+          console.error('Error polling for active question:', error);
+        }
+      }, 2000); // Poll every 2 seconds
+
+      return () => {
+        console.log('Stopping question polling');
+        clearInterval(pollInterval);
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, isInstructor, user?.role, user?.id, notificationPermission, soundEnabled]);
 
   // Update engagement clusters when question is triggered
   useEffect(() => {
@@ -328,8 +552,8 @@ export const LiveSession = () => {
     }
   };
 
-  const handleQuestionAnswer = async (answerIndex: number) => {
-    console.log('Answer submitted:', { answerIndex, activeQuestion, sessionId, user });
+  const handleQuestionAnswer = async (answerIndex: number, responseTime: number) => {
+    console.log('Answer submitted:', { answerIndex, responseTime, activeQuestion, sessionId, user });
     
     if (!activeQuestion) {
       console.error('No active question');
@@ -349,30 +573,40 @@ export const LiveSession = () => {
       return;
     }
     
-    const timeTakenMs = Date.now() - questionStartTime.current;
-    const timeTakenSeconds = timeTakenMs / 1000;
-    setTimeTaken(timeTakenSeconds);
+    // Use responseTime from TargetedQuiz component (more accurate)
+    setTimeTaken(responseTime);
     setAnswerSubmitted(true);
 
-    console.log('Submitting answer to backend...', {
-      questionId: activeQuestion.id,
-      answerIndex,
-      timeTaken: timeTakenSeconds,
+    // Determine if answer is correct
+    const isCorrectAnswer = answerIndex === activeQuestion.correctAnswer;
+    setIsCorrect(isCorrectAnswer);
+
+    // Prepare complete student response data for ML classification
+    const studentResponse: StudentResponse = {
       studentId: user.id || 'unknown',
-      sessionId,
-    });
+      questionId: activeQuestion.id,
+      sessionId: sessionId,
+      answerIndex: answerIndex === -1 ? -1 : answerIndex, // -1 indicates timeout
+      isCorrect: isCorrectAnswer,
+      responseTime: responseTime,
+      timeLimit: activeQuestion.timeLimit || 30,
+      difficulty: activeQuestion.difficulty || 'medium',
+      timestamp: new Date(),
+    };
+
+    console.log('Submitting student response with ML data...', studentResponse);
 
     try {
-      const result = await quizService.submitAnswer({
-        questionId: activeQuestion.id,
-        answerIndex,
-        timeTaken: timeTakenSeconds,
-        studentId: user.id || 'unknown',
-        sessionId,
-      });
+      // Use the enhanced submitStudentResponse method for ML classification
+      const result = await quizService.submitStudentResponse(studentResponse);
 
-      console.log('Answer submission result:', result);
+      console.log('Response submission result:', result);
       setIsCorrect(result.isCorrect);
+      
+      // Update cluster if provided
+      if (result.cluster) {
+        console.log('Student cluster updated:', result.cluster);
+      }
       
       if (result.isCorrect) {
         toast.success('Correct answer! 🎉');
@@ -390,6 +624,13 @@ export const LiveSession = () => {
             console.log('Performance data received:', performance);
             setQuizPerformance(performance);
             setShowPerformance(true);
+            
+            // Clear active question after student answers (so it doesn't keep appearing)
+            // Note: Instructor will clear it when they trigger a new question or manually clear
+            setTimeout(() => {
+              // Don't clear immediately - let student see feedback first
+              // The question will be cleared when instructor triggers a new one
+            }, 5000);
           } catch (error) {
             console.error('Error fetching performance:', error);
             toast.error('Could not load performance data.');
@@ -450,23 +691,23 @@ export const LiveSession = () => {
         <div className="px-4 py-4 sm:py-5 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-base sm:text-lg font-medium text-gray-900 dark:text-gray-100 truncate">
-              {session.title}
+              {currentSession.title}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">
-              {session.course} • {session.date} • {session.time}
+              {currentSession.course} • {currentSession.date} • {currentSession.time}
             </p>
             {process.env.NODE_ENV === 'development' && (
               <p className="mt-1 text-xs text-gray-400">Session ID: {sessionId}</p>
             )}
           </div>
           <div className="flex items-center gap-2 sm:gap-0 sm:mt-0">
-            <Badge variant={session.status === 'live' ? 'success' : 'default'} className="text-xs">
-              {session.status === 'live' ? 'LIVE' : 'RECORDED'}
+            <Badge variant={currentSession.status === 'live' ? 'success' : 'default'} className="text-xs">
+              {currentSession.status === 'live' ? 'LIVE' : 'RECORDED'}
             </Badge>
             <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center">
               <UsersIcon className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-              <span className="hidden sm:inline">{session.participants} participants</span>
-              <span className="sm:hidden">{session.participants}</span>
+              <span className="hidden sm:inline">{currentSession.participants || 0} participants</span>
+              <span className="sm:hidden">{currentSession.participants || 0}</span>
             </div>
           </div>
         </div>
@@ -545,6 +786,208 @@ export const LiveSession = () => {
         </div>
       )}
 
+      {/* Zoom Meeting Link - Prominent Display for Students */}
+      {currentSession.zoomLink && !isInstructor && (
+        <Card className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <ZoomIcon className="h-5 w-5 text-blue-600" />
+                <h3 className="text-lg font-semibold text-blue-900">
+                  Join Zoom Meeting
+                </h3>
+              </div>
+              <p className="text-sm text-blue-700 mb-2">
+                Click the button below to join the video call for this class.
+              </p>
+              {currentSession.zoomPassword && (
+                <p className="text-xs text-blue-600">
+                  Meeting Password: <span className="font-mono font-semibold">{currentSession.zoomPassword}</span>
+                </p>
+              )}
+            </div>
+            <Button
+              variant="primary"
+              size="lg"
+              leftIcon={<ZoomIcon className="h-5 w-5" />}
+              onClick={() => window.open(currentSession.zoomLink, '_blank')}
+              className="bg-blue-600 hover:bg-blue-700 text-white whitespace-nowrap"
+            >
+              Open Zoom
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Missed Questions & Notification Controls (Students Only) */}
+      {!isInstructor && (
+        <div className="mb-4 flex flex-col sm:flex-row gap-4">
+          {/* Missed Questions Alert */}
+          {missedQuestions.length > 0 && (
+            <Card className="flex-1 p-4 bg-yellow-50 border-2 border-yellow-300">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <AlertTriangleIcon className="h-5 w-5 text-yellow-600" />
+                    <h3 className="text-lg font-semibold text-yellow-900">
+                      Missed Questions ({missedQuestions.length})
+                    </h3>
+                  </div>
+                  <p className="text-sm text-yellow-700 mb-3">
+                    You may have missed {missedQuestions.length} question{missedQuestions.length > 1 ? 's' : ''} while the tab was inactive.
+                  </p>
+                  <div className="space-y-2">
+                    {missedQuestions.slice(0, 2).map((q) => (
+                      <div key={q.id} className="text-xs text-yellow-800 bg-yellow-100 p-2 rounded">
+                        <strong>Q:</strong> {q.question.substring(0, 60)}...
+                      </div>
+                    ))}
+                    {missedQuestions.length > 2 && (
+                      <p className="text-xs text-yellow-600">
+                        +{missedQuestions.length - 2} more question{missedQuestions.length - 2 > 1 ? 's' : ''}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setMissedQuestions([])}
+                  className="ml-2"
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          {/* Notification Controls */}
+          <Card className="p-3 bg-gray-50 border border-gray-200">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center space-x-2">
+                <Bell className="h-4 w-4 text-gray-600" />
+                <span className="text-sm font-medium text-gray-700">Notifications</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSoundEnabled(!soundEnabled)}
+                  className={`p-2 rounded ${soundEnabled ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}
+                  title={soundEnabled ? 'Sound ON' : 'Sound OFF'}
+                >
+                  {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                </button>
+                {notificationPermission === 'default' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if ('Notification' in window) {
+                        Notification.requestPermission().then(permission => {
+                          setNotificationPermission(permission);
+                          if (permission === 'granted') {
+                            toast.success('Browser notifications enabled!');
+                          } else {
+                            toast.error('Notifications blocked. Please enable in browser settings.');
+                          }
+                        });
+                      }
+                    }}
+                    className="text-xs"
+                  >
+                    Enable
+                  </Button>
+                )}
+                {notificationPermission === 'granted' && (
+                  <Badge variant="success" size="sm">ON</Badge>
+                )}
+                {notificationPermission === 'denied' && (
+                  <Badge variant="danger" size="sm">OFF</Badge>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Zoom Meeting Control for Instructors - Prominent */}
+      {isInstructor && (
+        <Card className={`mb-4 p-4 ${currentSession.zoomLink 
+          ? 'bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300' 
+          : 'bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300'
+        }`}>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <ZoomIcon className={`h-5 w-5 ${currentSession.zoomLink ? 'text-green-600' : 'text-yellow-600'}`} />
+                <h3 className={`text-lg font-semibold ${currentSession.zoomLink ? 'text-green-900' : 'text-yellow-900'}`}>
+                  {currentSession.zoomLink ? 'Zoom Meeting Ready' : 'Setup Zoom Meeting'}
+                </h3>
+              </div>
+              {currentSession.zoomLink ? (
+                <>
+                  <p className="text-sm text-green-700 mb-2">
+                    Your Zoom meeting is configured. Click below to start the meeting.
+                  </p>
+                  <div className="text-xs text-green-600 space-y-1">
+                    <p className="break-all">
+                      <span className="font-medium">Link:</span> {currentSession.zoomLink}
+                    </p>
+                    {currentSession.zoomPassword && (
+                      <p>
+                        <span className="font-medium">Password:</span> <span className="font-mono">{currentSession.zoomPassword}</span>
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-yellow-700 mb-2">
+                  Add a Zoom meeting link to this session so students can join the video call.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              {currentSession.zoomLink ? (
+                <>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    leftIcon={<ZoomIcon className="h-5 w-5" />}
+                    onClick={() => window.open(currentSession.zoomLink, '_blank')}
+                    className="bg-green-600 hover:bg-green-700 text-white whitespace-nowrap"
+                  >
+                    Start Zoom Meeting
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      // Navigate to edit session to update Zoom link
+                      window.location.href = `/dashboard/sessions/${sessionId}/edit`;
+                    }}
+                    className="whitespace-nowrap"
+                  >
+                    Edit Link
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  leftIcon={<ZoomIcon className="h-5 w-5" />}
+                  onClick={() => {
+                    // Navigate to edit session to add Zoom link
+                    window.location.href = `/dashboard/sessions/${sessionId}/edit`;
+                  }}
+                  className="bg-yellow-600 hover:bg-yellow-700 text-white whitespace-nowrap"
+                >
+                  Add Zoom Link
+                </Button>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden mt-4 gap-4">
         {/* Main content area - video */}
         <div className="flex-1 overflow-auto">
@@ -553,7 +996,11 @@ export const LiveSession = () => {
               <div className="text-white text-center">
                 <p className="text-lg">Video Stream</p>
                 <p className="text-sm text-gray-400">
-                  {session.status === 'live' ? 'Live session in progress' : 'Recorded session playback'}
+                  {currentSession.zoomLink 
+                    ? 'Join Zoom meeting using the link above' 
+                    : currentSession.status === 'live' 
+                      ? 'Live session in progress' 
+                      : 'Recorded session playback'}
                 </p>
               </div>
             </div>

@@ -14,20 +14,31 @@ interface QuizQuestion {
 
 interface TargetedQuizProps {
   question: QuizQuestion;
-  onAnswer: (answerIndex: number) => void;
+  onAnswer: (answerIndex: number, responseTime: number) => void;
   timeLimit?: number;
   isPersonalized?: boolean;
+  onQuestionDisplayed?: () => void; // Callback when question is first displayed
 }
 
 export const TargetedQuiz: React.FC<TargetedQuizProps> = ({
   question,
   onAnswer,
   timeLimit = 30,
-  isPersonalized = false
+  isPersonalized = false,
+  onQuestionDisplayed
 }) => {
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [isAnswered, setIsAnswered] = useState(false);
+  const questionStartTime = React.useRef<number>(Date.now()); // Track when question appears
+
+  // Notify parent when question is displayed (for accurate response time tracking)
+  React.useEffect(() => {
+    questionStartTime.current = Date.now();
+    if (onQuestionDisplayed) {
+      onQuestionDisplayed();
+    }
+  }, [question.id, onQuestionDisplayed]);
 
   React.useEffect(() => {
     if (timeRemaining > 0 && !isAnswered) {
@@ -37,15 +48,21 @@ export const TargetedQuiz: React.FC<TargetedQuizProps> = ({
       return () => clearTimeout(timer);
     } else if (timeRemaining === 0 && !isAnswered) {
       setIsAnswered(true);
-      onAnswer(-1); // Timeout
+      // Calculate response time for timeout (full time limit)
+      const responseTime = timeLimit;
+      onAnswer(-1, responseTime); // Timeout - pass response time
     }
-  }, [timeRemaining, isAnswered, onAnswer]);
+  }, [timeRemaining, isAnswered, onAnswer, timeLimit]);
 
   const handleAnswer = (index: number) => {
     if (isAnswered) return;
+    
+    // Calculate actual response time from when question appeared
+    const responseTime = (Date.now() - questionStartTime.current) / 1000; // Convert to seconds
+    
     setSelectedAnswer(index);
     setIsAnswered(true);
-    onAnswer(index);
+    onAnswer(index, responseTime); // Pass both answer index and response time
   };
 
   const getDifficultyColor = () => {

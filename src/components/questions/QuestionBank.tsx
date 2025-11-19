@@ -14,6 +14,11 @@ export interface Question {
   tags: string[];
   timeLimit?: number;
   createdAt: string;
+  // New fields for slide-based system
+  slideNumber?: number;      // Which slide this question is from
+  slideIndex?: number;        // Index in slide sequence
+  sessionId?: string;        // Which session this belongs to
+  courseId?: string;         // Which course this belongs to
 }
 
 interface QuestionBankProps {

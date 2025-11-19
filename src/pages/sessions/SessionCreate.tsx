@@ -50,7 +50,10 @@ export const SessionCreate = () => {
         description: data.description,
         materials: data.materials || [],
         type: 'scheduled',
-        status: 'upcoming'
+        status: 'upcoming',
+        zoomLink: data.zoomLink,
+        zoomMeetingId: data.zoomMeetingId,
+        zoomPassword: data.zoomPassword
       }, instructorName, user?.id);
 
       console.log('Session created:', newSession);
