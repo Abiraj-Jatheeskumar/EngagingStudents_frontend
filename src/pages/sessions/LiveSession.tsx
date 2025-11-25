@@ -17,7 +17,7 @@ import { VideoIcon as ZoomIcon } from 'lucide-react';
 export const LiveSession = () => {
   const { sessionId } = useParams();
   const { user } = useAuth();
-  
+
   // Log component mount
   useEffect(() => {
     console.log('=== LiveSession Component Mounted ===');
@@ -25,7 +25,7 @@ export const LiveSession = () => {
     console.log('user:', user);
     console.log('URL:', window.location.href);
   }, []);
-  
+
   const [activeTab, setActiveTab] = useState('chat');
   const [message, setMessage] = useState('');
   const [audioEnabled, setAudioEnabled] = useState(true);
@@ -47,12 +47,13 @@ export const LiveSession = () => {
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
   const [soundEnabled, setSoundEnabled] = useState(true);
 
+
   // Determine if user is instructor (must be before useEffect hooks that use it)
   const isInstructor = user?.role === 'instructor' || user?.role === 'admin';
 
   // Get session data
   const [session, setSession] = useState<Session | null>(null);
-  
+
   useEffect(() => {
     if (sessionId) {
       const sessionData = sessionService.getSessionById(sessionId);
@@ -80,7 +81,7 @@ export const LiveSession = () => {
       }
     }
   }, [sessionId]);
-  
+
   // Use session data or fallback
   const currentSession = session || {
     id: sessionId,
@@ -155,83 +156,83 @@ export const LiveSession = () => {
   // Mock chat messages
   const [chatMessages, setChatMessages] = useState([
     {
-    id: 1,
-    sender: 'Dr. Jane Smith',
-    role: 'instructor',
-    message: "Welcome to today's session on Neural Networks!",
-    time: '14:01'
+      id: 1,
+      sender: 'Dr. Jane Smith',
+      role: 'instructor',
+      message: "Welcome to today's session on Neural Networks!",
+      time: '14:01'
     },
     {
-    id: 2,
-    sender: 'Alice Johnson',
-    role: 'student',
-    message: 'Looking forward to learning about activation functions.',
-    time: '14:02'
+      id: 2,
+      sender: 'Alice Johnson',
+      role: 'student',
+      message: 'Looking forward to learning about activation functions.',
+      time: '14:02'
     },
     {
-    id: 3,
-    sender: 'Bob Williams',
-    role: 'student',
-    message: 'Will we be covering backpropagation today?',
-    time: '14:03'
+      id: 3,
+      sender: 'Bob Williams',
+      role: 'student',
+      message: 'Will we be covering backpropagation today?',
+      time: '14:03'
     }
   ]);
 
   // Use actual clusters from state or fallback to mock
   const engagementClusters = clusters.length > 0
     ? clusters.map(cluster => ({
-        name: cluster.name,
-        count: cluster.studentCount,
-        percentage: (cluster.studentCount / clusters.reduce((sum, c) => sum + c.studentCount, 0)) * 100,
-        color: cluster.engagementLevel === 'high' ? 'bg-green-500' :
-               cluster.engagementLevel === 'medium' ? 'bg-blue-500' : 'bg-red-500'
-      }))
+      name: cluster.name,
+      count: cluster.studentCount,
+      percentage: (cluster.studentCount / clusters.reduce((sum, c) => sum + c.studentCount, 0)) * 100,
+      color: cluster.engagementLevel === 'high' ? 'bg-green-500' :
+        cluster.engagementLevel === 'medium' ? 'bg-blue-500' : 'bg-red-500'
+    }))
     : [
-        {
-    name: 'Highly Engaged',
-    count: 12,
-    percentage: 38,
-    color: 'bg-green-500'
-        },
-        {
-    name: 'Moderately Engaged',
-    count: 14,
-    percentage: 44,
-    color: 'bg-blue-500'
-        },
-        {
-    name: 'Passively Engaged',
-    count: 4,
-    percentage: 12,
-    color: 'bg-yellow-500'
-        },
-        {
-    name: 'At Risk',
-    count: 2,
-    percentage: 6,
-    color: 'bg-red-500'
-        }
-      ];
+      {
+        name: 'Highly Engaged',
+        count: 12,
+        percentage: 38,
+        color: 'bg-green-500'
+      },
+      {
+        name: 'Moderately Engaged',
+        count: 14,
+        percentage: 44,
+        color: 'bg-blue-500'
+      },
+      {
+        name: 'Passively Engaged',
+        count: 4,
+        percentage: 12,
+        color: 'bg-yellow-500'
+      },
+      {
+        name: 'At Risk',
+        count: 2,
+        percentage: 6,
+        color: 'bg-red-500'
+      }
+    ];
 
   // Mock AI suggestions
   const aiSuggestions = [
     {
-    id: 1,
-    type: 'question',
-    content: 'Consider asking about activation functions to engage passive students',
-    priority: 'high'
+      id: 1,
+      type: 'question',
+      content: 'Consider asking about activation functions to engage passive students',
+      priority: 'high'
     },
     {
-    id: 2,
-    type: 'poll',
-    content: 'Poll: Which neural network architecture is best for image recognition?',
-    priority: 'medium'
+      id: 2,
+      type: 'poll',
+      content: 'Poll: Which neural network architecture is best for image recognition?',
+      priority: 'medium'
     },
     {
-    id: 3,
-    type: 'alert',
-    content: '2 students appear disengaged for >5 minutes',
-    priority: 'high'
+      id: 3,
+      type: 'alert',
+      content: '2 students appear disengaged for >5 minutes',
+      priority: 'high'
     }
   ];
 
@@ -309,16 +310,16 @@ export const LiveSession = () => {
         const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
         const oscillator = audioContext.createOscillator();
         const gainNode = audioContext.createGain();
-        
+
         oscillator.connect(gainNode);
         gainNode.connect(audioContext.destination);
-        
+
         oscillator.frequency.value = 800; // Higher pitch
         oscillator.type = 'sine';
-        
+
         gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
         gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-        
+
         oscillator.start(audioContext.currentTime);
         oscillator.stop(audioContext.currentTime + 0.3);
       } catch (error) {
@@ -338,12 +339,12 @@ export const LiveSession = () => {
           tag: `question-${question.id}`,
           requireInteraction: false,
         });
-        
+
         notification.onclick = () => {
           window.focus();
           notification.close();
         };
-        
+
         // Auto-close after 5 seconds
         setTimeout(() => {
           notification.close();
@@ -359,7 +360,7 @@ export const LiveSession = () => {
     if (activeQuestion && !isInstructor) {
       const originalTitle = document.title;
       document.title = '🎯 New Question! - ' + originalTitle;
-      
+
       // Blink effect
       let blinkCount = 0;
       const blinkInterval = setInterval(() => {
@@ -374,7 +375,7 @@ export const LiveSession = () => {
           document.title = originalTitle;
         }
       }, 500);
-      
+
       return () => {
         clearInterval(blinkInterval);
         document.title = originalTitle;
@@ -388,24 +389,24 @@ export const LiveSession = () => {
       console.log('Starting question polling for student:', user.id);
       let lastQuestionId: string | null = null;
       let lastTriggeredAt: string | null = null;
-      
+
       const pollInterval = setInterval(async () => {
         try {
           const activeQuestionData = await quizService.getActiveQuestion(sessionId);
-          
+
           if (activeQuestionData.questionId && activeQuestionData.questionId !== lastQuestionId) {
             console.log('New active question detected:', activeQuestionData.questionId);
-            
+
             // Find the question in session questions
             const question = sessionQuestions.find(q => q.id === activeQuestionData.questionId);
-            
+
             if (question) {
               // Check if question was triggered while tab was inactive
               const isTabInactive = document.hidden;
-              const questionAge = activeQuestionData.triggeredAt 
-                ? (Date.now() - new Date(activeQuestionData.triggeredAt).getTime()) / 1000 
+              const questionAge = activeQuestionData.triggeredAt
+                ? (Date.now() - new Date(activeQuestionData.triggeredAt).getTime()) / 1000
                 : 0;
-              
+
               // If question is older than 5 seconds, it might have been missed
               if (questionAge > 5 && isTabInactive) {
                 console.log('Question might have been missed (tab was inactive)');
@@ -417,7 +418,7 @@ export const LiveSession = () => {
                   return prev;
                 });
               }
-              
+
               console.log('Displaying question to student:', question.id);
               setActiveQuestion(question);
               setAnswerSubmitted(false);
@@ -426,19 +427,19 @@ export const LiveSession = () => {
               questionStartTime.current = Date.now();
               lastQuestionId = question.id;
               lastTriggeredAt = activeQuestionData.triggeredAt;
-              
+
               // Multiple notification methods
               toast.success('New question! 🎯', {
                 description: question.question.substring(0, 50) + '...',
                 duration: 5000,
               });
-              
+
               // Play sound notification
               playNotificationSound();
-              
+
               // Show browser notification (works even when tab is inactive)
               showBrowserNotification(question);
-              
+
             } else {
               console.warn('Question not found in session questions:', activeQuestionData.questionId);
             }
@@ -471,7 +472,7 @@ export const LiveSession = () => {
       setAnswerSubmitted(false);
       setShowPerformance(false);
       setQuizPerformance(null);
-      
+
       // Trigger question on backend
       if (isInstructor) {
         quizService.triggerQuestion(activeQuestion.id, sessionId);
@@ -488,7 +489,7 @@ export const LiveSession = () => {
           const performance = await quizService.getQuizPerformance(activeQuestion.id, sessionId);
           console.log('Performance data received:', performance);
           setQuizPerformance(performance);
-          
+
           // Update clusters based on performance
           if (performance.answeredStudents > 0) {
             console.log('Updating clusters based on performance:', performance.correctPercentage);
@@ -516,7 +517,7 @@ export const LiveSession = () => {
 
   const handleTriggerQuestion = async (question: Question) => {
     console.log('Triggering question:', question.id, 'for session:', sessionId);
-    
+
     if (!sessionId) {
       console.error('No sessionId available');
       toast.error('Session ID not found. Please refresh the page.');
@@ -535,7 +536,7 @@ export const LiveSession = () => {
     setShowPerformance(false);
     setQuizPerformance(null);
     questionStartTime.current = Date.now();
-    
+
     if (isInstructor) {
       try {
         console.log('Calling quizService.triggerQuestion...');
@@ -554,25 +555,25 @@ export const LiveSession = () => {
 
   const handleQuestionAnswer = async (answerIndex: number, responseTime: number) => {
     console.log('Answer submitted:', { answerIndex, responseTime, activeQuestion, sessionId, user });
-    
+
     if (!activeQuestion) {
       console.error('No active question');
       toast.error('No question is active.');
       return;
     }
-    
+
     if (!sessionId) {
       console.error('No sessionId');
       toast.error('Session ID not found. Please refresh the page.');
       return;
     }
-    
+
     if (!user) {
       console.error('No user');
       toast.error('User not found. Please log in again.');
       return;
     }
-    
+
     // Use responseTime from TargetedQuiz component (more accurate)
     setTimeTaken(responseTime);
     setAnswerSubmitted(true);
@@ -602,12 +603,12 @@ export const LiveSession = () => {
 
       console.log('Response submission result:', result);
       setIsCorrect(result.isCorrect);
-      
+
       // Update cluster if provided
       if (result.cluster) {
         console.log('Student cluster updated:', result.cluster);
       }
-      
+
       if (result.isCorrect) {
         toast.success('Correct answer! 🎉');
       } else {
@@ -624,7 +625,7 @@ export const LiveSession = () => {
             console.log('Performance data received:', performance);
             setQuizPerformance(performance);
             setShowPerformance(true);
-            
+
             // Clear active question after student answers (so it doesn't keep appearing)
             // Note: Instructor will clear it when they trigger a new question or manually clear
             setTimeout(() => {
@@ -752,8 +753,8 @@ export const LiveSession = () => {
               {answerSubmitted && !isInstructor && (
                 <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                   <p className="text-sm text-blue-800">
-                    {isCorrect 
-                      ? '✅ Great job! Your answer has been recorded.' 
+                    {isCorrect
+                      ? '✅ Great job! Your answer has been recorded.'
                       : '📝 Your answer has been recorded. Keep learning!'}
                   </p>
                   <p className="text-xs text-blue-600 mt-1">
@@ -811,13 +812,15 @@ export const LiveSession = () => {
               size="lg"
               leftIcon={<ZoomIcon className="h-5 w-5" />}
               onClick={() => window.open(currentSession.zoomLink, '_blank')}
-              className="bg-blue-600 hover:bg-blue-700 text-white whitespace-nowrap"
+              className="bg-blue-600 hover:bg-blue-700 text-white whitespace-nowrap w-full sm:w-auto"
             >
-              Open Zoom
+              Open Zoom App
             </Button>
           </div>
         </Card>
       )}
+
+
 
       {/* Missed Questions & Notification Controls (Students Only) */}
       {!isInstructor && (
@@ -911,10 +914,10 @@ export const LiveSession = () => {
 
       {/* Zoom Meeting Control for Instructors - Prominent */}
       {isInstructor && (
-        <Card className={`mb-4 p-4 ${currentSession.zoomLink 
-          ? 'bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300' 
+        <Card className={`mb-4 p-4 ${currentSession.zoomLink
+          ? 'bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300'
           : 'bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300'
-        }`}>
+          }`}>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex-1">
               <div className="flex items-center space-x-2 mb-2">
@@ -947,7 +950,7 @@ export const LiveSession = () => {
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               {currentSession.zoomLink ? (
-                <>
+                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                   <Button
                     variant="primary"
                     size="lg"
@@ -968,7 +971,8 @@ export const LiveSession = () => {
                   >
                     Edit Link
                   </Button>
-                </>
+                </div>
+
               ) : (
                 <Button
                   variant="primary"
@@ -986,7 +990,8 @@ export const LiveSession = () => {
             </div>
           </div>
         </Card>
-      )}
+      )
+      }
 
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden mt-4 gap-4">
         {/* Main content area - video */}
@@ -996,10 +1001,10 @@ export const LiveSession = () => {
               <div className="text-white text-center">
                 <p className="text-lg">Video Stream</p>
                 <p className="text-sm text-gray-400">
-                  {currentSession.zoomLink 
-                    ? 'Join Zoom meeting using the link above' 
-                    : currentSession.status === 'live' 
-                      ? 'Live session in progress' 
+                  {currentSession.zoomLink
+                    ? 'Join Zoom meeting using the link above'
+                    : currentSession.status === 'live'
+                      ? 'Live session in progress'
                       : 'Recorded session playback'}
                 </p>
               </div>
@@ -1026,33 +1031,30 @@ export const LiveSession = () => {
           <div className="mt-4 flex justify-center flex-wrap gap-2 sm:gap-4">
             <button
               onClick={() => setAudioEnabled(!audioEnabled)}
-              className={`p-2 sm:p-3 rounded-full ${
-                audioEnabled
-                  ? 'bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
-              }`}
+              className={`p-2 sm:p-3 rounded-full ${audioEnabled
+                ? 'bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                }`}
               aria-label={audioEnabled ? 'Mute audio' : 'Unmute audio'}
             >
               <MicIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
             <button
               onClick={() => setVideoEnabled(!videoEnabled)}
-              className={`p-2 sm:p-3 rounded-full ${
-                videoEnabled
-                  ? 'bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
-              }`}
+              className={`p-2 sm:p-3 rounded-full ${videoEnabled
+                ? 'bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                }`}
               aria-label={videoEnabled ? 'Turn off camera' : 'Turn on camera'}
             >
               <VideoIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
             <button
               onClick={() => setHandRaised(!handRaised)}
-              className={`p-2 sm:p-3 rounded-full ${
-                handRaised
-                  ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
-              }`}
+              className={`p-2 sm:p-3 rounded-full ${handRaised
+                ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                }`}
               aria-label={handRaised ? 'Lower hand' : 'Raise hand'}
             >
               <HandIcon className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -1149,7 +1151,7 @@ export const LiveSession = () => {
                 size="sm"
                 leftIcon={<BarChart2Icon className="h-4 w-4" />}
                 onClick={() => {
-            setShowAnalytics(!showAnalytics);
+                  setShowAnalytics(!showAnalytics);
                   if (showAnalytics) {
                     setShowAIPanel(false);
                     setShowQuestions(false);
@@ -1165,7 +1167,7 @@ export const LiveSession = () => {
                 size="sm"
                 leftIcon={<BrainIcon className="h-4 w-4" />}
                 onClick={() => {
-            setShowAIPanel(!showAIPanel);
+                  setShowAIPanel(!showAIPanel);
                   if (showAIPanel) {
                     setShowAnalytics(false);
                     setShowQuestions(false);
@@ -1194,9 +1196,9 @@ export const LiveSession = () => {
               <CardContent>
                 <QuestionBank
                   questions={sessionQuestions}
-                  onAddQuestion={() => {/* Navigate to question management */}}
-                  onEditQuestion={() => {}}
-                  onDeleteQuestion={() => {}}
+                  onAddQuestion={() => {/* Navigate to question management */ }}
+                  onEditQuestion={() => { }}
+                  onDeleteQuestion={() => { }}
                   onTriggerQuestion={handleTriggerQuestion}
                   showTriggerButton={true}
                 />
@@ -1207,85 +1209,85 @@ export const LiveSession = () => {
           {/* Analytics panel (instructor only) */}
           {showAnalytics && isInstructor && (
             <Card className="mt-4 border-2 border-indigo-100 dark:border-indigo-900">
-                <CardHeader className="bg-indigo-50 dark:bg-indigo-900">
-                  <div className="flex justify-between items-center">
-                    <h3 className="text-md font-medium text-indigo-900 dark:text-indigo-100">
-                      Real-time Engagement Analytics
-                    </h3>
-                    <Badge variant="info">Live</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="mb-4">
-                    <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Engagement Clusters
-                    </h4>
-                    <div className="space-y-3">
+              <CardHeader className="bg-indigo-50 dark:bg-indigo-900">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-md font-medium text-indigo-900 dark:text-indigo-100">
+                    Real-time Engagement Analytics
+                  </h3>
+                  <Badge variant="info">Live</Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="mb-4">
+                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Engagement Clusters
+                  </h4>
+                  <div className="space-y-3">
                     {engagementClusters.map(cluster => (
                       <div key={cluster.name} className="flex items-center">
-                          <span className={`h-3 w-3 rounded-full ${cluster.color} mr-2`}></span>
-                          <span className="text-sm text-gray-600 dark:text-gray-400 w-32">
-                            {cluster.name}
-                          </span>
-                          <div className="flex-1 mx-2">
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <span className={`h-3 w-3 rounded-full ${cluster.color} mr-2`}></span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400 w-32">
+                          {cluster.name}
+                        </span>
+                        <div className="flex-1 mx-2">
+                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                             <div
                               className={`${cluster.color} h-2 rounded-full`}
                               style={{ width: `${cluster.percentage}%` }}
                             ></div>
-                            </div>
                           </div>
-                          <span className="text-sm text-gray-600 dark:text-gray-400">
-                            {cluster.count} ({cluster.percentage}%)
-                          </span>
+                        </div>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          {cluster.count} ({cluster.percentage}%)
+                        </span>
                       </div>
                     ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4 mt-4">
+                  <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
+                    <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Average Attention Score
+                    </div>
+                    <div className="mt-1 text-xl font-semibold text-indigo-600 dark:text-indigo-400">
+                      78%
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4 mt-4">
-                    <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
-                      <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Average Attention Score
-                      </div>
-                      <div className="mt-1 text-xl font-semibold text-indigo-600 dark:text-indigo-400">
-                        78%
-                      </div>
+                  <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
+                    <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Questions Asked
                     </div>
-                    <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
-                      <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Questions Asked
-                      </div>
-                      <div className="mt-1 text-xl font-semibold text-indigo-600 dark:text-indigo-400">
-                        8
-                      </div>
+                    <div className="mt-1 text-xl font-semibold text-indigo-600 dark:text-indigo-400">
+                      8
                     </div>
                   </div>
-                </CardContent>
+                </div>
+              </CardContent>
             </Card>
           )}
 
           {/* AI Panel (instructor only) */}
           {showAIPanel && isInstructor && (
             <Card className="mt-4 border-2 border-blue-100 dark:border-blue-900">
-                <CardHeader className="bg-blue-50 dark:bg-blue-900">
-                  <div className="flex justify-between items-center">
-                    <h3 className="text-md font-medium text-blue-900 dark:text-blue-100 flex items-center">
-                      <BrainIcon className="h-4 w-4 mr-2" />
-                      AI Teaching Assistant
-                    </h3>
-                    <button className="p-1 rounded hover:bg-blue-100 dark:hover:bg-blue-800">
-                      <Settings2Icon className="h-4 w-4 text-blue-600 dark:text-blue-300" />
-                    </button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
+              <CardHeader className="bg-blue-50 dark:bg-blue-900">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-md font-medium text-blue-900 dark:text-blue-100 flex items-center">
+                    <BrainIcon className="h-4 w-4 mr-2" />
+                    AI Teaching Assistant
+                  </h3>
+                  <button className="p-1 rounded hover:bg-blue-100 dark:hover:bg-blue-800">
+                    <Settings2Icon className="h-4 w-4 text-blue-600 dark:text-blue-300" />
+                  </button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
                   {aiSuggestions.map(suggestion => (
                     <div
                       key={suggestion.id}
                       className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3"
                     >
-                        <div className="flex items-center mb-2">
+                      <div className="flex items-center mb-2">
                         <Badge
                           variant={suggestion.priority === 'high' ? 'danger' : 'warning'}
                           size="sm"
@@ -1293,26 +1295,26 @@ export const LiveSession = () => {
                           {suggestion.priority}
                         </Badge>
                         <span className="ml-2 text-xs text-gray-500 dark:text-gray-400 capitalize">
-                            {suggestion.type}
-                          </span>
-                        </div>
+                          {suggestion.type}
+                        </span>
+                      </div>
                       <p className="text-sm text-gray-700 dark:text-gray-300">
-                          {suggestion.content}
-                        </p>
-                        </div>
+                        {suggestion.content}
+                      </p>
+                    </div>
                   ))}
-                  </div>
-                  <div className="mt-4 flex">
+                </div>
+                <div className="mt-4 flex">
                   <input
                     type="text"
                     placeholder="Ask AI for teaching suggestions..."
                     className="flex-1 rounded-l-md border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-blue-500 focus:border-blue-500"
                   />
-                    <button className="inline-flex items-center px-3 py-2 border border-transparent rounded-r-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">
-                      <ZapIcon className="h-4 w-4" />
-                    </button>
-                  </div>
-                </CardContent>
+                  <button className="inline-flex items-center px-3 py-2 border border-transparent rounded-r-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">
+                    <ZapIcon className="h-4 w-4" />
+                  </button>
+                </div>
+              </CardContent>
             </Card>
           )}
         </div>
@@ -1322,22 +1324,20 @@ export const LiveSession = () => {
           <div className="border-b border-gray-200 dark:border-gray-700">
             <nav className="-mb-px flex overflow-x-auto">
               <button
-                className={`flex-1 py-3 sm:py-4 px-2 sm:px-1 text-center border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap ${
-                  activeTab === 'chat'
-                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
-                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
-                }`}
+                className={`flex-1 py-3 sm:py-4 px-2 sm:px-1 text-center border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap ${activeTab === 'chat'
+                  ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
+                  }`}
                 onClick={() => setActiveTab('chat')}
               >
                 <MessageSquareIcon className="h-4 w-4 sm:h-5 sm:w-5 inline mr-1" />
                 Chat
               </button>
               <button
-                className={`flex-1 py-3 sm:py-4 px-2 sm:px-1 text-center border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap ${
-                  activeTab === 'participants'
-                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
-                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
-                }`}
+                className={`flex-1 py-3 sm:py-4 px-2 sm:px-1 text-center border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap ${activeTab === 'participants'
+                  ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
+                  }`}
                 onClick={() => setActiveTab('participants')}
               >
                 <UsersIcon className="h-4 w-4 sm:h-5 sm:w-5 inline mr-1" />
@@ -1346,11 +1346,10 @@ export const LiveSession = () => {
               </button>
               {isInstructor && (
                 <button
-                  className={`flex-1 py-3 sm:py-4 px-2 sm:px-1 text-center border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap ${
-                    activeTab === 'questions'
-                      ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
-                      : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
-                  }`}
+                  className={`flex-1 py-3 sm:py-4 px-2 sm:px-1 text-center border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap ${activeTab === 'questions'
+                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
+                    }`}
                   onClick={() => setActiveTab('questions')}
                 >
                   <TargetIcon className="h-4 w-4 sm:h-5 sm:w-5 inline mr-1" />
@@ -1368,13 +1367,12 @@ export const LiveSession = () => {
                   {chatMessages.map(msg => (
                     <div key={msg.id} className="flex items-start space-x-2">
                       <div
-                        className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-sm ${
-                          msg.role === 'instructor'
-                            ? 'bg-indigo-600'
-                            : 'bg-gray-600'
-                        }`}
+                        className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-sm ${msg.role === 'instructor'
+                          ? 'bg-indigo-600'
+                          : 'bg-gray-600'
+                          }`}
                       >
-                          {msg.sender.charAt(0)}
+                        {msg.sender.charAt(0)}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center space-x-2">
@@ -1394,7 +1392,7 @@ export const LiveSession = () => {
                       </div>
                     </div>
                   ))}
-              </div>
+                </div>
                 <div className="p-4 border-t border-gray-200 dark:border-gray-700">
                   <form onSubmit={handleSendMessage} className="flex space-x-2">
                     <input
@@ -1410,7 +1408,7 @@ export const LiveSession = () => {
                     >
                       Send
                     </button>
-                </form>
+                  </form>
                 </div>
               </div>
             )}
@@ -1423,11 +1421,11 @@ export const LiveSession = () => {
                       <div className="flex items-center space-x-3">
                         <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white text-sm font-semibold">
                           U{i}
-                    </div>
+                        </div>
                         <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                          <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                             Student {i}
-                      </p>
+                          </p>
                           <p className="text-xs text-gray-500 dark:text-gray-400">Active</p>
                         </div>
                       </div>
@@ -1439,7 +1437,7 @@ export const LiveSession = () => {
 
             {activeTab === 'questions' && isInstructor && (
               <div className="p-4">
-              <div className="mb-4">
+                <div className="mb-4">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
                     Quick Access Questions
                   </h3>
@@ -1464,12 +1462,12 @@ export const LiveSession = () => {
                       </div>
                       <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
                         {question.question}
-                        </p>
+                      </p>
                       <div className="flex items-center mt-2 text-xs text-indigo-600 dark:text-indigo-400">
                         <TargetIcon className="h-3 w-3 mr-1" />
                         Click to trigger
                       </div>
-                  </button>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -1477,6 +1475,6 @@ export const LiveSession = () => {
           </div>
         </div>
       </div>
-    </div>
+    </div >
   );
 };
